@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyShop</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>MyShop</h1>
+    <input id="search" type="search" placeholder="Tìm sản phẩm..." aria-label="Tìm sản phẩm">
+  </header>
+
+  <main>
+    <section id="products" aria-label="Sản phẩm"></section>
+
+    <aside aria-label="Giỏ hàng">
+      <h2>Giỏ hàng (<span id="cart-count">0</span>)</h2>
+      <ul id="cart-items"></ul>
+      <p class="total">Tổng: <strong id="cart-total"></strong></p>
+      <button id="clear-cart" type="button">Xóa giỏ hàng</button>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
