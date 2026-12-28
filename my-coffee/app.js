@@ -31,6 +31,10 @@ const DEFAULT_SIZE = "S";
 const TABLE_COUNT = 10;
 const SHOP_UTC_OFFSET = 7; // giờ Việt Nam
 
+// Giờ đặt tại quán, tính bằng phút từ 0h. Từ DINE_IN_CLOSE trở đi là khóa.
+const DINE_IN_OPEN = 6 * 60;
+const DINE_IN_CLOSE = 17 * 60;
+
 // Giờ nhận món mang về, tính bằng phút từ 0h.
 const PICKUP_OPEN = 7 * 60;
 const PICKUP_CLOSE = 17 * 60;
@@ -116,13 +120,22 @@ function toDateValue(shopDate) {
   return shopDate.toISOString().slice(0, 10);
 }
 
+// Số phút đã qua trong ngày của quán, ví dụ 6:30 là 390.
+function minutesOfDay(shopDate) {
+  return shopDate.getUTCHours() * 60 + shopDate.getUTCMinutes() + shopDate.getUTCSeconds() / 60;
+}
+
+function isDineInOpen(now) {
+  const minutes = minutesOfDay(now);
+  return minutes >= DINE_IN_OPEN && minutes < DINE_IN_CLOSE;
+}
+
 // Các giờ còn đặt được trong một ngày, ví dụ ["07:00", "07:10", ...].
 function pickupTimes(dateValue, now) {
   const today = toDateValue(now);
   if (dateValue < today) return [];
 
-  const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes() + now.getUTCSeconds() / 60;
-  const earliest = dateValue === today ? nowMinutes + PICKUP_LEAD : 0;
+  const earliest = dateValue === today ? minutesOfDay(now) + PICKUP_LEAD : 0;
   const times = [];
   for (let m = PICKUP_OPEN; m <= PICKUP_CLOSE; m += PICKUP_STEP) {
     if (m < earliest) continue;
@@ -145,13 +158,12 @@ function updateOrderForm() {
   const time = $("pickup-time");
 
   date.min = firstPickupDate(now);
+  $("pickup-note").hidden = date.min === toDateValue(now);
 
-  // Hết giờ đặt trong ngày: khóa "Tại quán", chỉ còn đặt mang về từ ngày mai.
-  const closed = date.min !== toDateValue(now);
+  // Ngoài giờ tại quán: khóa nút và chuyển sang mang về.
   const dineIn = $("order-type").querySelector(`[value="dine-in"]`);
-  dineIn.disabled = closed;
-  if (closed && dineIn.checked) $("order-type").querySelector(`[value="takeaway"]`).checked = true;
-  $("pickup-note").hidden = !closed;
+  dineIn.disabled = !isDineInOpen(now);
+  if (dineIn.disabled && dineIn.checked) $("order-type").querySelector(`[value="takeaway"]`).checked = true;
   $("dine-in-fields").hidden = orderType() !== "dine-in";
   $("takeaway-fields").hidden = orderType() !== "takeaway";
 

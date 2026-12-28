@@ -35,7 +35,7 @@ Riêng My Coffee:
 - `PRODUCTS` được tạo tự động từ `MENU` và `SIZES`, không sửa trực tiếp.
 - Đổi `id` của món sẽ làm món đó biến mất khỏi giỏ đã lưu của khách.
 - Lựa chọn tại quán hay mang về (`dine-in`, `takeaway`) lưu riêng ở khóa `my-coffee-order-type`, mặc định là tại quán.
-- Tại quán: chọn bàn 1 đến `TABLE_COUNT`. Mang về: chọn ngày giờ lấy theo các hằng số `PICKUP_*`, hết giờ hôm nay thì khóa nút "Tại quán", chuyển sang ngày mai và hiện dòng giải thích `#pickup-note`. Bàn và ngày giờ không lưu lại khi tải trang.
+- Tại quán: chọn bàn 1 đến `TABLE_COUNT`, chỉ mở từ `DINE_IN_OPEN` (06:00) đến trước `DINE_IN_CLOSE` (17:00), ngoài giờ thì khóa nút và chuyển sang mang về. Mang về: chọn ngày giờ lấy theo các hằng số `PICKUP_*`, hết giờ hôm nay thì chuyển sang ngày mai và hiện dòng giải thích `#pickup-note`. Bàn và ngày giờ không lưu lại khi tải trang.
 - Ngày giờ luôn theo giờ Việt Nam (UTC+7), không theo múi giờ máy khách. Lấy giờ hiện tại bằng `shopNow()` và chỉ đọc bằng `getUTC...` hoặc `toISOString`.
 - CSS viết cho điện thoại trước, màn hình rộng nằm trong `@media (min-width: 800px)`.
 
