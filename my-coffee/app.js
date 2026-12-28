@@ -29,6 +29,7 @@ const SIZES = { S: 0, M: 5000, L: 10000 };
 const DEFAULT_SIZE = "S";
 
 const TABLE_COUNT = 10;
+const SHOP_UTC_OFFSET = 7; // giờ Việt Nam
 
 // Giờ nhận món mang về, tính bằng phút từ 0h.
 const PICKUP_OPEN = 7 * 60;
@@ -104,10 +105,15 @@ function saveOrderType(type) {
 
 const orderType = () => $("order-type").querySelector("input:checked").value;
 
-// Ngày theo giờ máy khách, dạng "2026-12-28". Không dùng toISOString vì đó là giờ UTC.
-function toDateValue(date) {
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+// Giờ hiện tại của quán, luôn theo UTC+7 dù máy khách đặt múi giờ nào.
+// Date trả về đã cộng sẵn 7 tiếng nên chỉ đọc bằng getUTC... hoặc toISOString.
+function shopNow() {
+  return new Date(Date.now() + SHOP_UTC_OFFSET * 60 * 60 * 1000);
+}
+
+// Ngày của quán, dạng "2026-12-28".
+function toDateValue(shopDate) {
+  return shopDate.toISOString().slice(0, 10);
 }
 
 // Các giờ còn đặt được trong một ngày, ví dụ ["07:00", "07:10", ...].
@@ -115,7 +121,7 @@ function pickupTimes(dateValue, now) {
   const today = toDateValue(now);
   if (dateValue < today) return [];
 
-  const nowMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes() + now.getUTCSeconds() / 60;
   const earliest = dateValue === today ? nowMinutes + PICKUP_LEAD : 0;
   const times = [];
   for (let m = PICKUP_OPEN; m <= PICKUP_CLOSE; m += PICKUP_STEP) {
@@ -129,11 +135,11 @@ function pickupTimes(dateValue, now) {
 function firstPickupDate(now) {
   const today = toDateValue(now);
   if (pickupTimes(today, now).length > 0) return today;
-  return toDateValue(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  return toDateValue(new Date(now.getTime() + 24 * 60 * 60 * 1000));
 }
 
 function updatePickup() {
-  const now = new Date();
+  const now = shopNow();
   const date = $("pickup-date");
   const time = $("pickup-time");
 
