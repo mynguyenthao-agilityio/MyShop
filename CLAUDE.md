@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+File này hướng dẫn Claude Code khi làm việc với code trong repo này.
+
+## Tổng quan
+
+Repo gồm hai trang web tĩnh, độc lập với nhau, viết bằng HTML, CSS và JavaScript thuần:
+
+- Thư mục gốc (`index.html`, `style.css`, `app.js`): **MyShop**, trang bán hàng có tìm kiếm và giỏ hàng.
+- `my-coffee/`: **My Coffee**, menu quán cà phê có size S/M/L và giỏ hàng.
+
+Hai trang không dùng chung file nào. Sửa trang này không ảnh hưởng trang kia.
+
+## Chạy và kiểm tra
+
+Không có bước cài đặt, build, lint hay test tự động. Mở thẳng `index.html` hoặc `my-coffee/index.html` bằng trình duyệt.
+
+Trang phải chạy được qua `file://`, nên dùng `<script src>` thường. Không dùng ES module (`import`/`export`) hay `fetch` file trong repo, vì trình duyệt chặn khi mở bằng `file://`.
+
+## Cách code hoạt động
+
+Cả hai `app.js` theo cùng một luồng: dữ liệu khai báo ở đầu file, giỏ hàng nằm trong biến `cart`, mỗi lần đổi giỏ thì lưu vào `localStorage` rồi vẽ lại bằng `innerHTML`. Sự kiện click gắn ở phần tử cha (hoặc `document`) và đọc `data-*`, nên nút được vẽ lại vẫn hoạt động.
+
+Giỏ chỉ lưu `{ mã: số lượng }`, không lưu giá. Giá luôn lấy từ danh sách sản phẩm.
+
+| | MyShop | My Coffee |
+|---|---|---|
+| Dữ liệu | `PRODUCTS` | `MENU`, `SIZES` |
+| Khóa `localStorage` | `myshop-cart` | `my-coffee-cart` |
+| Mã trong giỏ | `id` sản phẩm | `id:size` (`cafe-sua:M`), hoặc `id` nếu món không có size |
+
+Riêng My Coffee:
+
+- `price` trong `MENU` là giá size S. `SIZES` là số tiền cộng thêm cho từng size.
+- `PRODUCTS` được tạo tự động từ `MENU` và `SIZES`, không sửa trực tiếp.
+- Đổi `id` của món sẽ làm món đó biến mất khỏi giỏ đã lưu của khách.
+- CSS viết cho điện thoại trước, màn hình rộng nằm trong `@media (min-width: 800px)`.
+
+`innerHTML` hiện chỉ nhận dữ liệu viết sẵn trong code. Nếu hiển thị nội dung do người dùng nhập, dùng `textContent` hoặc escape trước.
+
+## Chưa làm
+
+- Nút "Đặt hàng" (`#place-order`) của My Coffee chưa có code xử lý.
+- MyShop chưa có đặt hàng và thanh toán, hình sản phẩm đang dùng tạm emoji.
+
+## Quy ước
+
+- Giữ đơn giản: không thêm framework, thư viện hay công cụ build nếu chưa được yêu cầu.
+- Giao diện và comment viết bằng tiếng Việt. Tên biến, tên hàm và commit message viết bằng tiếng Anh.
+- Tính năng mới làm trên branch `feature/...`, không commit thẳng vào `main`.
+- Repo đang public: không commit mật khẩu, API key hay thông tin cá nhân.
