@@ -1,0 +1,162 @@
+// Sửa danh sách này để thay đổi menu.
+// hasSize: true = món có size S/M/L, price là giá size S.
+const MENU = [
+  {
+    title: "Cà phê",
+    hasSize: true,
+    items: [
+      { id: "cafe-den", name: "Cafe đen", price: 15000 },
+      { id: "cafe-sua", name: "Cafe sữa", price: 18000 },
+      { id: "bac-xiu", name: "Bạc xỉu", price: 22000 },
+      { id: "cafe-muoi", name: "Cafe muối", price: 25000 },
+      { id: "cafe-bo-dau-phong", name: "Cafe bơ đậu phộng", price: 27000 },
+    ],
+  },
+  {
+    title: "Món khác",
+    hasSize: false,
+    items: [
+      { id: "sua-chua-da", name: "Sữa chua đá", price: 20000 },
+      { id: "tra-tac", name: "Trà tắc", price: 20000 },
+      { id: "nuoc-chanh-tuoi", name: "Nước chanh tươi", price: 22000 },
+      { id: "nuoc-chanh-muoi", name: "Nước chanh muối", price: 22000 },
+    ],
+  },
+];
+
+// Số tiền cộng thêm theo size.
+const SIZES = { S: 0, M: 5000, L: 10000 };
+const DEFAULT_SIZE = "S";
+
+const CART_KEY = "my-coffee-cart";
+const $ = (id) => document.getElementById(id);
+const formatPrice = (n) => n.toLocaleString("vi-VN") + "đ";
+
+// Mỗi dòng trong giỏ có một mã riêng: "cafe-sua:M" (có size) hoặc "tra-tac" (không size).
+// Nhờ vậy cùng món khác size sẽ là hai dòng khác nhau.
+const PRODUCTS = {};
+for (const group of MENU) {
+  for (const item of group.items) {
+    if (group.hasSize) {
+      for (const size in SIZES) {
+        PRODUCTS[`${item.id}:${size}`] = {
+          name: `${item.name} (${size})`,
+          price: item.price + SIZES[size],
+        };
+      }
+    } else {
+      PRODUCTS[item.id] = { name: item.name, price: item.price };
+    }
+  }
+}
+
+// Giỏ hàng có dạng { mã dòng: số lượng }. Không lưu giá, giá luôn lấy từ MENU.
+let cart = loadCart();
+
+function loadCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY)) || {};
+    // Bỏ qua món không còn trong menu hoặc số lượng không hợp lệ.
+    return Object.fromEntries(
+      Object.entries(saved).filter(
+        ([key, quantity]) =>
+          Object.hasOwn(PRODUCTS, key) && Number.isInteger(quantity) && quantity > 0
+      )
+    );
+  } catch {
+    return {};
+  }
+}
+
+function saveCart() {
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  } catch {
+    // Trình duyệt chặn lưu trữ: giỏ vẫn dùng được, chỉ mất khi tải lại trang.
+  }
+}
+
+function changeQuantity(key, amount) {
+  cart[key] = (cart[key] || 0) + amount;
+  if (cart[key] <= 0) delete cart[key];
+  saveCart();
+  renderCart();
+}
+
+function renderMenu() {
+  $("menu").innerHTML = MENU.map((group) => `
+    <section class="group">
+      <h2>${group.title}</h2>
+      <ul>${group.items.map((item) => renderItem(item, group.hasSize)).join("")}</ul>
+    </section>`).join("");
+}
+
+function renderItem(item, hasSize) {
+  const sizes = Object.keys(SIZES).map((size) => `
+        <label>
+          <input type="radio" name="size-${item.id}" value="${size}" ${size === DEFAULT_SIZE ? "checked" : ""}>
+          <span>${size}</span>
+        </label>`).join("");
+
+  return `
+    <li class="item" data-id="${item.id}">
+      <h3>${item.name}</h3>
+      <p class="price">${formatPrice(item.price)}</p>
+      ${hasSize ? `<div class="sizes" role="radiogroup" aria-label="Size ${item.name}">${sizes}</div>` : ""}
+      <button class="add" type="button" aria-label="Thêm ${item.name} vào giỏ">Thêm</button>
+    </li>`;
+}
+
+// Mã dòng của món theo size đang chọn trên menu.
+function selectedKey(itemElement) {
+  const size = itemElement.querySelector("input:checked");
+  return size ? `${itemElement.dataset.id}:${size.value}` : itemElement.dataset.id;
+}
+
+function renderCart() {
+  const keys = Object.keys(cart);
+  const count = keys.reduce((sum, key) => sum + cart[key], 0);
+  const total = keys.reduce((sum, key) => sum + PRODUCTS[key].price * cart[key], 0);
+
+  $("cart-items").innerHTML = keys.map((key) => {
+    const { name, price } = PRODUCTS[key];
+    return `
+    <li>
+      <span class="name">${name}<small>${formatPrice(price * cart[key])}</small></span>
+      <button type="button" data-key="${key}" data-amount="-1" aria-label="Bớt ${name}">−</button>
+      <span class="quantity">${cart[key]}</span>
+      <button type="button" data-key="${key}" data-amount="1" aria-label="Thêm ${name}">+</button>
+    </li>`;
+  }).join("") || `<li class="empty">Giỏ đang trống. Hãy chọn món ở menu.</li>`;
+
+  $("cart-count").textContent = count;
+  $("cart-total").textContent = formatPrice(total);
+  $("place-order").disabled = count === 0;
+
+  $("bar-count").textContent = count;
+  $("bar-total").textContent = formatPrice(total);
+  $("cart-bar").hidden = count === 0;
+}
+
+// Đổi size: cập nhật giá hiển thị của món đó.
+$("menu").addEventListener("change", (event) => {
+  const item = event.target.closest(".item");
+  item.querySelector(".price").textContent = formatPrice(PRODUCTS[selectedKey(item)].price);
+});
+
+$("menu").addEventListener("click", (event) => {
+  const button = event.target.closest(".add");
+  if (button) changeQuantity(selectedKey(button.closest(".item")), 1);
+});
+
+$("cart-items").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-key]");
+  if (!button) return;
+  const { key, amount } = button.dataset;
+  changeQuantity(key, Number(amount));
+  // Giỏ được vẽ lại nên trả con trỏ bàn phím về đúng nút vừa bấm.
+  document.querySelector(`#cart-items [data-key="${key}"][data-amount="${amount}"]`)?.focus();
+});
+
+renderMenu();
+renderCart();

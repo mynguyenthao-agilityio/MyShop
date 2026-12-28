@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Coffee</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>My Coffee</h1>
+    <p>Chọn món, xem giỏ hàng rồi đặt.</p>
+  </header>
+
+  <main>
+    <div id="menu"></div>
+
+    <section id="cart" aria-labelledby="cart-title">
+      <h2 id="cart-title">Giỏ hàng (<span id="cart-count">0</span>)</h2>
+      <ul id="cart-items"></ul>
+      <p class="total">Tổng <strong id="cart-total">0đ</strong></p>
+      <button id="place-order" class="primary" type="button" disabled>Đặt hàng</button>
+    </section>
+  </main>
+
+  <!-- Thanh dưới cùng, chỉ hiện trên điện thoại khi giỏ có món -->
+  <a id="cart-bar" href="#cart" hidden>
+    <span>Xem giỏ (<span id="bar-count">0</span>)</span>
+    <strong id="bar-total">0đ</strong>
+  </a>
+
+  <script src="app.js"></script>
+</body>
+</html>
