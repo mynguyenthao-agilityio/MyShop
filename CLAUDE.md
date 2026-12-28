@@ -35,6 +35,7 @@ Riêng My Coffee:
 - `PRODUCTS` được tạo tự động từ `MENU` và `SIZES`, không sửa trực tiếp.
 - Đổi `id` của món sẽ làm món đó biến mất khỏi giỏ đã lưu của khách.
 - Lựa chọn tại quán hay mang về (`dine-in`, `takeaway`) lưu riêng ở khóa `my-coffee-order-type`, mặc định là tại quán.
+- Tại quán: chọn bàn 1 đến `TABLE_COUNT`. Mang về: chọn ngày giờ lấy theo các hằng số `PICKUP_*`, hết giờ hôm nay thì chuyển sang ngày mai. Bàn và ngày giờ không lưu lại khi tải trang.
 - CSS viết cho điện thoại trước, màn hình rộng nằm trong `@media (min-width: 800px)`.
 
 `innerHTML` hiện chỉ nhận dữ liệu viết sẵn trong code. Nếu hiển thị nội dung do người dùng nhập, dùng `textContent` hoặc escape trước.

@@ -111,6 +111,21 @@ button:disabled { background: #7d7571; cursor: default; }
 #order-type { margin-top: 16px; }
 #order-type label { flex: 1; }
 #order-type span { width: 100%; }
+.fields { display: flex; gap: 8px; margin-top: 12px; }
+.fields label { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
+.fields input, .fields select {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #a3948b;
+  border-radius: 8px;
+}
 .total { display: flex; justify-content: space-between; padding: 16px 0; font-size: 18px; }
 .primary { width: 100%; }
 
