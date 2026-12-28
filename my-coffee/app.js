@@ -44,6 +44,7 @@ const PICKUP_LEAD = 10; // giờ lấy phải sau giờ hiện tại ít nhất 
 
 const CART_KEY = "my-coffee-cart";
 const ORDER_TYPE_KEY = "my-coffee-order-type";
+const LAST_ORDER_KEY = "my-coffee-last-order";
 const $ = (id) => document.getElementById(id);
 const formatPrice = (n) => n.toLocaleString("vi-VN") + "đ";
 
@@ -258,6 +259,123 @@ function renderCart() {
   $("cart-bar").hidden = count === 0;
 }
 
+// ----- Đặt hàng: giỏ (shop) → xác nhận (review) → mã đơn (done) -----
+
+function showView(id) {
+  for (const view of ["shop", "review", "done"]) $(view).hidden = view !== id;
+  scrollTo(0, 0);
+  $(id).querySelector("h2[tabindex]")?.focus();
+}
+
+function backToCart() {
+  showView("shop");
+  $("cart").scrollIntoView();
+}
+
+// Đơn theo giỏ hàng và lựa chọn hiện tại.
+function readOrder() {
+  const lines = Object.keys(cart).map((key) => ({ ...PRODUCTS[key], quantity: cart[key] }));
+  const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  return orderType() === "dine-in"
+    ? { type: "dine-in", table: $("table").value, lines, total }
+    : { type: "takeaway", date: $("pickup-date").value, time: $("pickup-time").value, lines, total };
+}
+
+function renderSummary(element, order) {
+  const place = order.type === "dine-in"
+    ? `Tại quán · Bàn ${order.table}`
+    : `Mang về · ${order.date.split("-").reverse().join("/")}, ${order.time}`;
+  element.innerHTML = `
+    <p><strong>${place}</strong></p>
+    <ul>${order.lines.map((line) => `
+      <li><span>${line.quantity} × ${line.name}</span> <span>${formatPrice(line.price * line.quantity)}</span></li>`).join("")}
+    </ul>
+    <p class="total">Tổng <strong>${formatPrice(order.total)}</strong></p>`;
+}
+
+// Mã đơn dạng "MC-2912-0700-K7X": ngày, giờ, 3 ký tự ngẫu nhiên.
+// Mang về dùng ngày giờ lấy, tại quán dùng giờ đặt. Bỏ các ký tự dễ nhầm như 0/O, 1/I/L.
+function createOrderCode(order) {
+  const now = shopNow();
+  const date = order.date || toDateValue(now);
+  const time = order.time || now.toISOString().slice(11, 16);
+  const chars = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+  const random = Array.from({ length: 3 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `MC-${date.slice(8)}${date.slice(5, 7)}-${time.replace(":", "")}-${random}`;
+}
+
+let reviewed = null; // đơn khách đang xem ở màn hình xác nhận
+
+function openReview() {
+  updateOrderForm();
+  if ($("place-order").disabled) return;
+  reviewed = readOrder();
+  $("order-notice").hidden = true;
+  $("contact-fields").hidden = reviewed.type !== "takeaway";
+  renderSummary($("review-summary"), reviewed);
+  showView("review");
+}
+
+// Đơn mang về bắt buộc có tên và số điện thoại.
+function checkContact(order) {
+  const name = $("customer-name");
+  const phone = $("customer-phone");
+  const needed = order.type === "takeaway";
+  const phoneOk = /^(0|\+84)\d{9,10}$/.test(phone.value.replace(/[\s.-]/g, ""));
+  name.setCustomValidity(needed && !name.value.trim() ? "Vui lòng nhập tên." : "");
+  phone.setCustomValidity(needed && !phoneOk ? "Vui lòng nhập số điện thoại đúng, ví dụ 0901234567." : "");
+  return $("review-form").reportValidity();
+}
+
+function confirmOrder() {
+  // Khách để màn hình này lâu thì giờ lấy có thể đã qua, hoặc quán đã hết giờ tại chỗ.
+  updateOrderForm();
+  if (JSON.stringify(readOrder()) !== JSON.stringify(reviewed)) {
+    $("order-notice").hidden = false;
+    backToCart();
+    return;
+  }
+  if (!checkContact(reviewed)) return;
+
+  const order = { ...reviewed, code: createOrderCode(reviewed), note: $("order-note").value.trim() };
+  if (order.type === "takeaway") {
+    order.contact = `${$("customer-name").value.trim()} · ${$("customer-phone").value.trim()}`;
+  }
+  saveLastOrder(order);
+  cart = {};
+  saveCart();
+  renderCart();
+  $("order-note").value = "";
+  showDone(order);
+}
+
+function showDone(order) {
+  $("order-code").textContent = order.code;
+  renderSummary($("done-summary"), order);
+  // Nội dung khách nhập: chỉ dùng textContent.
+  $("done-contact").textContent = order.contact || "";
+  $("done-note").textContent = order.note ? `Ghi chú: ${order.note}` : "";
+  showView("done");
+}
+
+// Giữ mã đơn khi khách lỡ tải lại trang. sessionStorage tự xóa khi đóng tab.
+function saveLastOrder(order) {
+  try {
+    if (order) sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+    else sessionStorage.removeItem(LAST_ORDER_KEY);
+  } catch {
+    // Không lưu được thì mã đơn chỉ mất khi tải lại trang.
+  }
+}
+
+function loadLastOrder() {
+  try {
+    return JSON.parse(sessionStorage.getItem(LAST_ORDER_KEY));
+  } catch {
+    return null;
+  }
+}
+
 // Đổi size: cập nhật giá hiển thị của món đó.
 $("menu").addEventListener("change", (event) => {
   const item = event.target.closest(".item");
@@ -286,6 +404,17 @@ $("table").addEventListener("change", updatePlaceOrder);
 $("pickup-date").addEventListener("change", updateOrderForm);
 $("pickup-date").addEventListener("blur", updateOrderForm);
 
+$("place-order").addEventListener("click", openReview);
+$("review-back").addEventListener("click", backToCart);
+$("review-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  confirmOrder();
+});
+$("new-order").addEventListener("click", () => {
+  saveLastOrder(null);
+  showView("shop");
+});
+
 // Trang mở lâu: bỏ dần các giờ đã qua.
 setInterval(updateOrderForm, 15000);
 document.addEventListener("visibilitychange", updateOrderForm);
@@ -295,3 +424,6 @@ renderMenu();
 renderTables();
 updateOrderForm();
 renderCart();
+
+const lastOrder = loadLastOrder();
+if (lastOrder) showDone(lastOrder);
