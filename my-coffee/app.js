@@ -138,13 +138,23 @@ function firstPickupDate(now) {
   return toDateValue(new Date(now.getTime() + 24 * 60 * 60 * 1000));
 }
 
-function updatePickup() {
+// Cập nhật phần tại quán / mang về theo lựa chọn của khách và giờ hiện tại.
+function updateOrderForm() {
   const now = shopNow();
   const date = $("pickup-date");
   const time = $("pickup-time");
 
   date.min = firstPickupDate(now);
-  $("pickup-note").hidden = date.min === toDateValue(now);
+
+  // Hết giờ đặt trong ngày: khóa "Tại quán", chỉ còn đặt mang về từ ngày mai.
+  const closed = date.min !== toDateValue(now);
+  const dineIn = $("order-type").querySelector(`[value="dine-in"]`);
+  dineIn.disabled = closed;
+  if (closed && dineIn.checked) $("order-type").querySelector(`[value="takeaway"]`).checked = true;
+  $("pickup-note").hidden = !closed;
+  $("dine-in-fields").hidden = orderType() !== "dine-in";
+  $("takeaway-fields").hidden = orderType() !== "takeaway";
+
   // Khách đang gõ ngày thì chờ gõ xong mới sửa ngày không hợp lệ.
   if (date.value < date.min && document.activeElement !== date) {
     date.value = date.min;
@@ -164,12 +174,6 @@ function updatePickup() {
 function renderTables() {
   const tables = Array.from({ length: TABLE_COUNT }, (_, i) => `<option value="${i + 1}">Bàn ${i + 1}</option>`);
   $("table").innerHTML = `<option value="">Chọn bàn</option>` + tables.join("");
-}
-
-function renderOrderType() {
-  $("dine-in-fields").hidden = orderType() !== "dine-in";
-  $("takeaway-fields").hidden = orderType() !== "takeaway";
-  updatePickup();
 }
 
 // Chỉ cho đặt khi giỏ có món và đã chọn bàn (tại quán) hoặc ngày giờ lấy (mang về).
@@ -262,18 +266,18 @@ $("cart-items").addEventListener("click", (event) => {
 
 $("order-type").addEventListener("change", (event) => {
   saveOrderType(event.target.value);
-  renderOrderType();
+  updateOrderForm();
 });
 $("table").addEventListener("change", updatePlaceOrder);
-$("pickup-date").addEventListener("change", updatePickup);
-$("pickup-date").addEventListener("blur", updatePickup);
+$("pickup-date").addEventListener("change", updateOrderForm);
+$("pickup-date").addEventListener("blur", updateOrderForm);
 
 // Trang mở lâu: bỏ dần các giờ đã qua.
-setInterval(updatePickup, 15000);
-document.addEventListener("visibilitychange", updatePickup);
+setInterval(updateOrderForm, 15000);
+document.addEventListener("visibilitychange", updateOrderForm);
 
 $("order-type").querySelector(`[value="${loadOrderType()}"]`).checked = true;
 renderMenu();
 renderTables();
-renderOrderType();
+updateOrderForm();
 renderCart();

@@ -87,6 +87,8 @@ button:disabled { background: #7d7571; cursor: default; }
 }
 .choices input:checked + span { color: #fff; background: var(--coffee); border-color: var(--coffee); }
 .choices input:focus-visible + span { outline: 3px solid #1d6fd1; outline-offset: 2px; }
+.choices input:disabled { cursor: not-allowed; }
+.choices input:disabled + span { color: #7d7571; background: #ece8e5; border-color: var(--line); }
 
 /* Giỏ hàng */
 #cart {
