@@ -18,6 +18,23 @@
     <section id="cart" aria-labelledby="cart-title">
       <h2 id="cart-title">Giỏ hàng (<span id="cart-count">0</span>)</h2>
       <ul id="cart-items"></ul>
+      <div id="order-type" class="choices" role="radiogroup" aria-label="Hình thức nhận món">
+        <label>
+          <input type="radio" name="order-type" value="dine-in" checked>
+          <span>Tại quán</span>
+        </label>
+        <label>
+          <input type="radio" name="order-type" value="takeaway">
+          <span>Mang về</span>
+        </label>
+      </div>
+      <div id="dine-in-fields" class="fields">
+        <label>Số bàn <select id="table" autocomplete="off"></select></label>
+      </div>
+      <div id="takeaway-fields" class="fields" hidden>
+        <label>Ngày lấy <input id="pickup-date" type="date" autocomplete="off"></label>
+        <label>Giờ lấy <select id="pickup-time" autocomplete="off"></select></label>
+      </div>
       <p class="total">Tổng <strong id="cart-total">0đ</strong></p>
       <button id="place-order" class="primary" type="button" disabled>Đặt hàng</button>
     </section>

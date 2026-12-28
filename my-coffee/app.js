@@ -28,7 +28,16 @@ const MENU = [
 const SIZES = { S: 0, M: 5000, L: 10000 };
 const DEFAULT_SIZE = "S";
 
+const TABLE_COUNT = 10;
+
+// Giờ nhận món mang về, tính bằng phút từ 0h.
+const PICKUP_OPEN = 7 * 60;
+const PICKUP_CLOSE = 17 * 60;
+const PICKUP_STEP = 10; // các giờ trong danh sách cách nhau 10 phút
+const PICKUP_LEAD = 10; // giờ lấy phải sau giờ hiện tại ít nhất 10 phút
+
 const CART_KEY = "my-coffee-cart";
+const ORDER_TYPE_KEY = "my-coffee-order-type";
 const $ = (id) => document.getElementById(id);
 const formatPrice = (n) => n.toLocaleString("vi-VN") + "đ";
 
@@ -76,6 +85,89 @@ function saveCart() {
   }
 }
 
+// Hình thức nhận món: "dine-in" (tại quán) hoặc "takeaway" (mang về).
+function loadOrderType() {
+  try {
+    return localStorage.getItem(ORDER_TYPE_KEY) === "takeaway" ? "takeaway" : "dine-in";
+  } catch {
+    return "dine-in";
+  }
+}
+
+function saveOrderType(type) {
+  try {
+    localStorage.setItem(ORDER_TYPE_KEY, type);
+  } catch {
+    // Như saveCart: vẫn chọn được, chỉ mất khi tải lại trang.
+  }
+}
+
+const orderType = () => $("order-type").querySelector("input:checked").value;
+
+// Ngày theo giờ máy khách, dạng "2026-12-28". Không dùng toISOString vì đó là giờ UTC.
+function toDateValue(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// Các giờ còn đặt được trong một ngày, ví dụ ["07:00", "07:10", ...].
+function pickupTimes(dateValue, now) {
+  const today = toDateValue(now);
+  if (dateValue < today) return [];
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const earliest = dateValue === today ? nowMinutes + PICKUP_LEAD : 0;
+  const times = [];
+  for (let m = PICKUP_OPEN; m <= PICKUP_CLOSE; m += PICKUP_STEP) {
+    if (m < earliest) continue;
+    times.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+  }
+  return times;
+}
+
+// Hôm nay, hoặc ngày mai nếu hôm nay đã hết giờ đặt.
+function firstPickupDate(now) {
+  const today = toDateValue(now);
+  if (pickupTimes(today, now).length > 0) return today;
+  return toDateValue(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+}
+
+function updatePickup() {
+  const now = new Date();
+  const date = $("pickup-date");
+  const time = $("pickup-time");
+
+  date.min = firstPickupDate(now);
+  // Khách đang gõ ngày thì chờ gõ xong mới sửa ngày không hợp lệ.
+  if (date.value < date.min && document.activeElement !== date) date.value = date.min;
+
+  const times = pickupTimes(date.value, now);
+  const current = [...time.options].map((option) => option.value);
+  if (times.join() !== current.join()) {
+    const selected = time.value;
+    time.innerHTML = times.map((t) => `<option>${t}</option>`).join("");
+    if (times.includes(selected)) time.value = selected;
+  }
+  updatePlaceOrder();
+}
+
+function renderTables() {
+  const tables = Array.from({ length: TABLE_COUNT }, (_, i) => `<option value="${i + 1}">Bàn ${i + 1}</option>`);
+  $("table").innerHTML = `<option value="">Chọn bàn</option>` + tables.join("");
+}
+
+function renderOrderType() {
+  $("dine-in-fields").hidden = orderType() !== "dine-in";
+  $("takeaway-fields").hidden = orderType() !== "takeaway";
+  updatePickup();
+}
+
+// Chỉ cho đặt khi giỏ có món và đã chọn bàn (tại quán) hoặc ngày giờ lấy (mang về).
+function updatePlaceOrder() {
+  const ready = orderType() === "dine-in" ? $("table").value : $("pickup-time").value;
+  $("place-order").disabled = Object.keys(cart).length === 0 || !ready;
+}
+
 function changeQuantity(key, amount) {
   cart[key] = (cart[key] || 0) + amount;
   if (cart[key] <= 0) delete cart[key];
@@ -102,7 +194,7 @@ function renderItem(item, hasSize) {
     <li class="item" data-id="${item.id}">
       <h3>${item.name}</h3>
       <p class="price">${formatPrice(item.price)}</p>
-      ${hasSize ? `<div class="sizes" role="radiogroup" aria-label="Size ${item.name}">${sizes}</div>` : ""}
+      ${hasSize ? `<div class="choices" role="radiogroup" aria-label="Size ${item.name}">${sizes}</div>` : ""}
       <button class="add" type="button" aria-label="Thêm ${item.name} vào giỏ">Thêm</button>
     </li>`;
 }
@@ -131,7 +223,7 @@ function renderCart() {
 
   $("cart-count").textContent = count;
   $("cart-total").textContent = formatPrice(total);
-  $("place-order").disabled = count === 0;
+  updatePlaceOrder();
 
   $("bar-count").textContent = count;
   $("bar-total").textContent = formatPrice(total);
@@ -158,5 +250,20 @@ $("cart-items").addEventListener("click", (event) => {
   document.querySelector(`#cart-items [data-key="${key}"][data-amount="${amount}"]`)?.focus();
 });
 
+$("order-type").addEventListener("change", (event) => {
+  saveOrderType(event.target.value);
+  renderOrderType();
+});
+$("table").addEventListener("change", updatePlaceOrder);
+$("pickup-date").addEventListener("change", updatePickup);
+$("pickup-date").addEventListener("blur", updatePickup);
+
+// Trang mở lâu: bỏ dần các giờ đã qua.
+setInterval(updatePickup, 15000);
+document.addEventListener("visibilitychange", updatePickup);
+
+$("order-type").querySelector(`[value="${loadOrderType()}"]`).checked = true;
 renderMenu();
+renderTables();
+renderOrderType();
 renderCart();
