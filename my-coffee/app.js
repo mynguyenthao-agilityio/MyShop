@@ -32,6 +32,7 @@ const TABLE_COUNT = 10;
 const SHOP_UTC_OFFSET = 7; // giờ Việt Nam
 
 // Giờ đặt tại quán, tính bằng phút từ 0h. Từ DINE_IN_CLOSE trở đi là khóa.
+// Đổi DINE_IN_OPEN thì sửa cả câu trong #dine-in-note ở index.html.
 const DINE_IN_OPEN = 6 * 60;
 const DINE_IN_CLOSE = 17 * 60;
 
@@ -163,6 +164,7 @@ function updateOrderForm() {
   // Ngoài giờ tại quán: khóa nút và chuyển sang mang về.
   const dineIn = $("order-type").querySelector(`[value="dine-in"]`);
   dineIn.disabled = !isDineInOpen(now);
+  $("dine-in-note").hidden = minutesOfDay(now) >= DINE_IN_OPEN;
   if (dineIn.disabled && dineIn.checked) $("order-type").querySelector(`[value="takeaway"]`).checked = true;
   $("dine-in-fields").hidden = orderType() !== "dine-in";
   $("takeaway-fields").hidden = orderType() !== "takeaway";

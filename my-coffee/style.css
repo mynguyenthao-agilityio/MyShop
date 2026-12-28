@@ -128,7 +128,9 @@ button:disabled { background: #7d7571; cursor: default; }
   border: 1px solid #a3948b;
   border-radius: 8px;
 }
-#pickup-note { flex-basis: 100%; font-size: 14px; }
+.note { font-size: 14px; }
+#dine-in-note { margin-top: 8px; }
+#pickup-note { flex-basis: 100%; }
 .total { display: flex; justify-content: space-between; padding: 16px 0; font-size: 18px; }
 .primary { width: 100%; }
 
