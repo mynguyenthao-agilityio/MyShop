@@ -29,6 +29,7 @@ const SIZES = { S: 0, M: 5000, L: 10000 };
 const DEFAULT_SIZE = "S";
 
 const CART_KEY = "my-coffee-cart";
+const ORDER_TYPE_KEY = "my-coffee-order-type";
 const $ = (id) => document.getElementById(id);
 const formatPrice = (n) => n.toLocaleString("vi-VN") + "đ";
 
@@ -76,6 +77,23 @@ function saveCart() {
   }
 }
 
+// Hình thức nhận món: "dine-in" (tại quán) hoặc "takeaway" (mang về).
+function loadOrderType() {
+  try {
+    return localStorage.getItem(ORDER_TYPE_KEY) === "takeaway" ? "takeaway" : "dine-in";
+  } catch {
+    return "dine-in";
+  }
+}
+
+function saveOrderType(type) {
+  try {
+    localStorage.setItem(ORDER_TYPE_KEY, type);
+  } catch {
+    // Như saveCart: vẫn chọn được, chỉ mất khi tải lại trang.
+  }
+}
+
 function changeQuantity(key, amount) {
   cart[key] = (cart[key] || 0) + amount;
   if (cart[key] <= 0) delete cart[key];
@@ -102,7 +120,7 @@ function renderItem(item, hasSize) {
     <li class="item" data-id="${item.id}">
       <h3>${item.name}</h3>
       <p class="price">${formatPrice(item.price)}</p>
-      ${hasSize ? `<div class="sizes" role="radiogroup" aria-label="Size ${item.name}">${sizes}</div>` : ""}
+      ${hasSize ? `<div class="choices" role="radiogroup" aria-label="Size ${item.name}">${sizes}</div>` : ""}
       <button class="add" type="button" aria-label="Thêm ${item.name} vào giỏ">Thêm</button>
     </li>`;
 }
@@ -158,5 +176,8 @@ $("cart-items").addEventListener("click", (event) => {
   document.querySelector(`#cart-items [data-key="${key}"][data-amount="${amount}"]`)?.focus();
 });
 
+$("order-type").addEventListener("change", (event) => saveOrderType(event.target.value));
+
+$("order-type").querySelector(`[value="${loadOrderType()}"]`).checked = true;
 renderMenu();
 renderCart();

@@ -73,10 +73,10 @@ button:disabled { background: #7d7571; cursor: default; }
 .price { font-weight: 600; text-align: right; }
 .add { grid-column: 2; }
 
-.sizes { display: flex; gap: 8px; }
-.sizes label { position: relative; cursor: pointer; }
-.sizes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.sizes span {
+.choices { display: flex; gap: 8px; }
+.choices label { position: relative; cursor: pointer; }
+.choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.choices span {
   display: grid;
   place-items: center;
   width: 44px;
@@ -85,8 +85,8 @@ button:disabled { background: #7d7571; cursor: default; }
   border: 1px solid #a3948b;
   border-radius: 8px;
 }
-.sizes input:checked + span { color: #fff; background: var(--coffee); border-color: var(--coffee); }
-.sizes input:focus-visible + span { outline: 3px solid #1d6fd1; outline-offset: 2px; }
+.choices input:checked + span { color: #fff; background: var(--coffee); border-color: var(--coffee); }
+.choices input:focus-visible + span { outline: 3px solid #1d6fd1; outline-offset: 2px; }
 
 /* Giỏ hàng */
 #cart {
@@ -108,6 +108,9 @@ button:disabled { background: #7d7571; cursor: default; }
 #cart-items .empty { color: var(--muted); }
 #cart-items button { width: 44px; padding: 0; font-size: 20px; }
 .quantity { min-width: 24px; text-align: center; }
+#order-type { margin-top: 16px; }
+#order-type label { flex: 1; }
+#order-type span { width: 100%; }
 .total { display: flex; justify-content: space-between; padding: 16px 0; font-size: 18px; }
 .primary { width: 100%; }
 
