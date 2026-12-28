@@ -87,6 +87,8 @@ button:disabled { background: #7d7571; cursor: default; }
 }
 .choices input:checked + span { color: #fff; background: var(--coffee); border-color: var(--coffee); }
 .choices input:focus-visible + span { outline: 3px solid #1d6fd1; outline-offset: 2px; }
+.choices input:disabled { cursor: not-allowed; }
+.choices input:disabled + span { color: #7d7571; background: #ece8e5; border-color: var(--line); }
 
 /* Giỏ hàng */
 #cart {
@@ -111,7 +113,7 @@ button:disabled { background: #7d7571; cursor: default; }
 #order-type { margin-top: 16px; }
 #order-type label { flex: 1; }
 #order-type span { width: 100%; }
-.fields { display: flex; gap: 8px; margin-top: 12px; }
+.fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .fields label { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
 .fields input, .fields select {
   display: block;
@@ -126,6 +128,9 @@ button:disabled { background: #7d7571; cursor: default; }
   border: 1px solid #a3948b;
   border-radius: 8px;
 }
+.note { font-size: 14px; }
+#dine-in-note { margin-top: 8px; }
+#pickup-note { flex-basis: 100%; }
 .total { display: flex; justify-content: space-between; padding: 16px 0; font-size: 18px; }
 .primary { width: 100%; }
 

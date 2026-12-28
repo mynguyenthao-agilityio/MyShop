@@ -31,6 +31,11 @@ const DEFAULT_SIZE = "S";
 const TABLE_COUNT = 10;
 const SHOP_UTC_OFFSET = 7; // giờ Việt Nam
 
+// Giờ đặt tại quán, tính bằng phút từ 0h. Từ DINE_IN_CLOSE trở đi là khóa.
+// Đổi DINE_IN_OPEN thì sửa cả câu trong #dine-in-note ở index.html.
+const DINE_IN_OPEN = 6 * 60;
+const DINE_IN_CLOSE = 17 * 60;
+
 // Giờ nhận món mang về, tính bằng phút từ 0h.
 const PICKUP_OPEN = 7 * 60;
 const PICKUP_CLOSE = 17 * 60;
@@ -116,13 +121,22 @@ function toDateValue(shopDate) {
   return shopDate.toISOString().slice(0, 10);
 }
 
+// Số phút đã qua trong ngày của quán, ví dụ 6:30 là 390.
+function minutesOfDay(shopDate) {
+  return shopDate.getUTCHours() * 60 + shopDate.getUTCMinutes() + shopDate.getUTCSeconds() / 60;
+}
+
+function isDineInOpen(now) {
+  const minutes = minutesOfDay(now);
+  return minutes >= DINE_IN_OPEN && minutes < DINE_IN_CLOSE;
+}
+
 // Các giờ còn đặt được trong một ngày, ví dụ ["07:00", "07:10", ...].
 function pickupTimes(dateValue, now) {
   const today = toDateValue(now);
   if (dateValue < today) return [];
 
-  const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes() + now.getUTCSeconds() / 60;
-  const earliest = dateValue === today ? nowMinutes + PICKUP_LEAD : 0;
+  const earliest = dateValue === today ? minutesOfDay(now) + PICKUP_LEAD : 0;
   const times = [];
   for (let m = PICKUP_OPEN; m <= PICKUP_CLOSE; m += PICKUP_STEP) {
     if (m < earliest) continue;
@@ -138,14 +152,28 @@ function firstPickupDate(now) {
   return toDateValue(new Date(now.getTime() + 24 * 60 * 60 * 1000));
 }
 
-function updatePickup() {
+// Cập nhật phần tại quán / mang về theo lựa chọn của khách và giờ hiện tại.
+function updateOrderForm() {
   const now = shopNow();
   const date = $("pickup-date");
   const time = $("pickup-time");
 
   date.min = firstPickupDate(now);
+  $("pickup-note").hidden = date.min === toDateValue(now);
+
+  // Ngoài giờ tại quán: khóa nút và chuyển sang mang về.
+  const dineIn = $("order-type").querySelector(`[value="dine-in"]`);
+  dineIn.disabled = !isDineInOpen(now);
+  $("dine-in-note").hidden = minutesOfDay(now) >= DINE_IN_OPEN;
+  if (dineIn.disabled && dineIn.checked) $("order-type").querySelector(`[value="takeaway"]`).checked = true;
+  $("dine-in-fields").hidden = orderType() !== "dine-in";
+  $("takeaway-fields").hidden = orderType() !== "takeaway";
+
   // Khách đang gõ ngày thì chờ gõ xong mới sửa ngày không hợp lệ.
-  if (date.value < date.min && document.activeElement !== date) date.value = date.min;
+  if (date.value < date.min && document.activeElement !== date) {
+    date.value = date.min;
+    time.innerHTML = ""; // đổi ngày thì chọn lại từ giờ sớm nhất
+  }
 
   const times = pickupTimes(date.value, now);
   const current = [...time.options].map((option) => option.value);
@@ -160,12 +188,6 @@ function updatePickup() {
 function renderTables() {
   const tables = Array.from({ length: TABLE_COUNT }, (_, i) => `<option value="${i + 1}">Bàn ${i + 1}</option>`);
   $("table").innerHTML = `<option value="">Chọn bàn</option>` + tables.join("");
-}
-
-function renderOrderType() {
-  $("dine-in-fields").hidden = orderType() !== "dine-in";
-  $("takeaway-fields").hidden = orderType() !== "takeaway";
-  updatePickup();
 }
 
 // Chỉ cho đặt khi giỏ có món và đã chọn bàn (tại quán) hoặc ngày giờ lấy (mang về).
@@ -258,18 +280,18 @@ $("cart-items").addEventListener("click", (event) => {
 
 $("order-type").addEventListener("change", (event) => {
   saveOrderType(event.target.value);
-  renderOrderType();
+  updateOrderForm();
 });
 $("table").addEventListener("change", updatePlaceOrder);
-$("pickup-date").addEventListener("change", updatePickup);
-$("pickup-date").addEventListener("blur", updatePickup);
+$("pickup-date").addEventListener("change", updateOrderForm);
+$("pickup-date").addEventListener("blur", updateOrderForm);
 
 // Trang mở lâu: bỏ dần các giờ đã qua.
-setInterval(updatePickup, 15000);
-document.addEventListener("visibilitychange", updatePickup);
+setInterval(updateOrderForm, 15000);
+document.addEventListener("visibilitychange", updateOrderForm);
 
 $("order-type").querySelector(`[value="${loadOrderType()}"]`).checked = true;
 renderMenu();
 renderTables();
-renderOrderType();
+updateOrderForm();
 renderCart();
