@@ -144,8 +144,12 @@ function updatePickup() {
   const time = $("pickup-time");
 
   date.min = firstPickupDate(now);
+  $("pickup-note").hidden = date.min === toDateValue(now);
   // Khách đang gõ ngày thì chờ gõ xong mới sửa ngày không hợp lệ.
-  if (date.value < date.min && document.activeElement !== date) date.value = date.min;
+  if (date.value < date.min && document.activeElement !== date) {
+    date.value = date.min;
+    time.innerHTML = ""; // đổi ngày thì chọn lại từ giờ sớm nhất
+  }
 
   const times = pickupTimes(date.value, now);
   const current = [...time.options].map((option) => option.value);

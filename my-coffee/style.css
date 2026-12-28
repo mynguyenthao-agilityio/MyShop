@@ -111,7 +111,7 @@ button:disabled { background: #7d7571; cursor: default; }
 #order-type { margin-top: 16px; }
 #order-type label { flex: 1; }
 #order-type span { width: 100%; }
-.fields { display: flex; gap: 8px; margin-top: 12px; }
+.fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .fields label { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
 .fields input, .fields select {
   display: block;
@@ -126,6 +126,7 @@ button:disabled { background: #7d7571; cursor: default; }
   border: 1px solid #a3948b;
   border-radius: 8px;
 }
+#pickup-note { flex-basis: 100%; font-size: 14px; }
 .total { display: flex; justify-content: space-between; padding: 16px 0; font-size: 18px; }
 .primary { width: 100%; }
 
