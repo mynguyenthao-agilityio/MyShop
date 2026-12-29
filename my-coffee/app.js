@@ -358,6 +358,22 @@ function showDone(order) {
   showView("done");
 }
 
+// Đưa trang chọn món về như lúc mới mở: giỏ, size, hình thức, bàn, giờ lấy, thông tin khách.
+function resetShop() {
+  cart = {};
+  saveCart();
+  renderMenu();
+  renderCart();
+
+  $("order-type").querySelector(`[value="dine-in"]`).checked = true;
+  saveOrderType("dine-in");
+  $("table").value = "";
+  $("pickup-date").value = ""; // updateOrderForm chọn lại ngày giờ sớm nhất
+  $("order-notice").hidden = true;
+  $("review-form").reset();
+  updateOrderForm();
+}
+
 // Giữ mã đơn khi khách lỡ tải lại trang. sessionStorage tự xóa khi đóng tab.
 function saveLastOrder(order) {
   try {
@@ -412,6 +428,7 @@ $("review-form").addEventListener("submit", (event) => {
 });
 $("new-order").addEventListener("click", () => {
   saveLastOrder(null);
+  resetShop();
   showView("shop");
 });
 
