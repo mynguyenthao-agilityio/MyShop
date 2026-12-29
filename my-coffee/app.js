@@ -313,7 +313,15 @@ function openReview() {
   $("order-notice").hidden = true;
   $("contact-fields").hidden = reviewed.type !== "takeaway";
   renderSummary($("review-summary"), reviewed);
+  updateConfirmButton();
   showView("review");
+}
+
+// Đơn mang về: khóa nút xác nhận đến khi có tên và đủ 10 số. Số không bắt đầu bằng 0 thì để checkContact() cảnh báo.
+function updateConfirmButton() {
+  const phone = $("customer-phone");
+  const filled = $("customer-name").value.trim() && phone.value.length === phone.maxLength;
+  $("confirm-order").disabled = reviewed?.type === "takeaway" && !filled;
 }
 
 // Đơn mang về bắt buộc có tên và số điện thoại.
@@ -434,7 +442,10 @@ $("customer-phone").addEventListener("paste", (event) => {
   const digits = event.clipboardData.getData("text").replace(/\D/g, "");
   phone.setRangeText(digits, phone.selectionStart, phone.selectionEnd, "end");
   phone.value = phone.value.slice(0, phone.maxLength);
+  updateConfirmButton();
 });
+// Sự kiện input nổi lên form sau khi ô số điện thoại đã lọc bỏ ký tự lạ.
+$("review-form").addEventListener("input", updateConfirmButton);
 $("review-form").addEventListener("submit", (event) => {
   event.preventDefault();
   confirmOrder();
