@@ -422,6 +422,19 @@ $("pickup-date").addEventListener("blur", updateOrderForm);
 
 $("place-order").addEventListener("click", openReview);
 $("review-back").addEventListener("click", backToCart);
+// Ô số điện thoại chỉ nhận chữ số, tối đa 10 số (maxlength trong index.html).
+$("customer-phone").addEventListener("input", (event) => {
+  const phone = event.target;
+  if (/\D/.test(phone.value)) phone.value = phone.value.replace(/\D/g, "");
+});
+// Bỏ dấu cách, chấm, gạch trước khi dán, nếu không maxlength sẽ cắt mất số cuối.
+$("customer-phone").addEventListener("paste", (event) => {
+  event.preventDefault();
+  const phone = event.target;
+  const digits = event.clipboardData.getData("text").replace(/\D/g, "");
+  phone.setRangeText(digits, phone.selectionStart, phone.selectionEnd, "end");
+  phone.value = phone.value.slice(0, phone.maxLength);
+});
 $("review-form").addEventListener("submit", (event) => {
   event.preventDefault();
   confirmOrder();
