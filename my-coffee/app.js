@@ -321,9 +321,9 @@ function checkContact(order) {
   const name = $("customer-name");
   const phone = $("customer-phone");
   const needed = order.type === "takeaway";
-  const phoneOk = /^(0|\+84)\d{9,10}$/.test(phone.value.replace(/[\s.-]/g, ""));
+  const phoneOk = /^0\d{9}$/.test(phone.value.replace(/[\s.-]/g, ""));
   name.setCustomValidity(needed && !name.value.trim() ? "Vui lòng nhập tên." : "");
-  phone.setCustomValidity(needed && !phoneOk ? "Vui lòng nhập số điện thoại đúng, ví dụ 0901234567." : "");
+  phone.setCustomValidity(needed && !phoneOk ? "Số điện thoại phải có đúng 10 số, bắt đầu bằng số 0, ví dụ 0901234567." : "");
   return $("review-form").reportValidity();
 }
 
